@@ -38,6 +38,19 @@ jobs:
               "$ORIGIN/$path?build=${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}" \
               --output "site/$file"
           done
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          page = Path("site/index.html")
+          html = page.read_text()
+          def keep_page_script(match):
+              script = match.group()
+              if "window.__CF$cv$params" in script and "/cdn-cgi/challenge-platform/" in script:
+                  return ""
+              return script
+          page.write_text(re.sub(r"<script\b[^>]*>.*?</script>", keep_page_script, html, flags=re.S | re.I))
+          PY
           grep -q 'Where Should VLA Policies Take Over?' site/index.html
           grep -q 'simulation_demo.mp4' site/index.html
           grep -q '%PDF-' <(head -c 8 site/assets/paper.pdf)
