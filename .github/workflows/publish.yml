@@ -25,7 +25,7 @@ jobs:
           mkdir -p site/assets
           files=(
             index.html styles.css app.js
-            assets/jushi-intelligence.png assets/soochow-university.png
+            assets/jushi-intelligence.png assets/soochow-university.png assets/handoff-icon.png
             assets/teaser.png assets/method.png
             assets/region-soup.png assets/region-ketchup.png
             assets/paper.pdf assets/real_robot_demo.mp4 assets/simulation_demo.mp4
