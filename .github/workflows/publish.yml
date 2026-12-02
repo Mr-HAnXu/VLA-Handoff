@@ -1,0 +1,62 @@
+name: Publish paper homepage
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Collect published paper and demos
+        shell: bash
+        env:
+          ORIGIN: https://vla-handoff.blue-thyme-1154.chatgpt.site
+        run: |
+          set -euo pipefail
+          mkdir -p site/assets
+          files=(
+            index.html styles.css app.js
+            assets/jushi-intelligence.png assets/soochow-university.png
+            assets/teaser.png assets/method.png
+            assets/region-soup.png assets/region-ketchup.png
+            assets/paper.pdf assets/real_robot_demo.mp4 assets/simulation_demo.mp4
+          )
+          for file in "${files[@]}"; do
+            path="$file"
+            if [[ "$file" == index.html ]]; then path=""; fi
+            curl --fail --location --silent --show-error --retry 3 \
+              --user-agent 'Mozilla/5.0' --header 'Cache-Control: no-cache' \
+              "$ORIGIN/$path?build=${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}" \
+              --output "site/$file"
+          done
+          grep -q 'Where Should VLA Policies Take Over?' site/index.html
+          grep -q 'simulation_demo.mp4' site/index.html
+          grep -q '%PDF-' <(head -c 8 site/assets/paper.pdf)
+          for video in site/assets/*.mp4; do
+            grep -aq 'ftyp' <(head -c 32 "$video")
+          done
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@v4
